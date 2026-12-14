@@ -1,0 +1,43 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.email == 'ats7531331@gmail.com' &&
+        request.auth.token.email_verified == true
+      );
+    }
+
+    function isValidAttachment() {
+      return request.resource.size > 0 &&
+             request.resource.size <= 10 * 1024 * 1024 &&
+             request.resource.contentType.matches('image/(jpeg|jpg|png)|application/pdf');
+    }
+
+    // Private KYC documents: accessible only to pharmacy owner and admins
+    match /kyc/{pharmacyId}/{ownerUid}/{fileName} {
+      allow read: if isSignedIn() && (request.auth.uid == ownerUid || isAdmin());
+      allow write: if isSignedIn() && request.auth.uid == ownerUid && isValidAttachment();
+    }
+
+    // Private Prescriptions: accessible only to customer, matched pharmacies, and admins (never public, never riders)
+    match /prescriptions/{requestId}/{customerUid}/{fileName} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == customerUid ||
+        isAdmin() ||
+        (request.auth.uid in firestore.get(/databases/(default)/documents/medicineRequests/$(requestId)).data.eligiblePharmacyUids)
+      );
+      allow write: if isSignedIn() && request.auth.uid == customerUid && isValidAttachment();
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

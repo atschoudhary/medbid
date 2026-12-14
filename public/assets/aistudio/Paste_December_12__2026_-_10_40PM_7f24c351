@@ -1,0 +1,2806 @@
+# MASTER BUILD PROMPT
+## Medicine Marketplace — "inDrive for Medicines"
+
+You are a senior product architect, UX designer, mobile engineer, backend engineer, Firebase architect, and QA engineer.
+
+Build a production-ready Android application and backend platform for a Pakistan-focused medicine marketplace.
+
+The product concept is:
+
+> **An inDrive-style marketplace for medicines.**
+
+Customers do NOT simply browse one pharmacy's catalog.
+
+Instead:
+
+1. A customer creates a medicine request.
+2. The customer can upload a prescription OR manually add medicines.
+3. The system identifies the customer's city/location.
+4. The request is distributed to approved pharmacies/medical stores serving that area.
+5. Pharmacies receive real-time notifications.
+6. Each pharmacy checks availability and submits its own quote.
+7. Pharmacies can quote medicines according to actual selling units such as:
+   - box
+   - strip
+   - tablet
+   - bottle
+   - sachet
+   - tube
+   - piece
+   - other configured units
+8. The customer compares multiple pharmacy quotes.
+9. The customer selects the preferred quote.
+10. The pharmacy confirms and fulfills the order.
+11. The customer can choose delivery or pickup.
+12. If delivery is selected, the pharmacy can assign its own rider.
+13. The customer can track the rider on a map.
+14. Only KYC-verified and admin-approved pharmacies can receive requests and sell through the platform.
+
+The platform must NOT be designed like a conventional single-store pharmacy app.
+
+---
+
+# 1. PRODUCT NAME
+
+Use a temporary working name:
+
+**MedBid**
+
+Structure the code so the product name can easily be changed later.
+
+Do not hard-code the name throughout the application.
+
+---
+
+# 2. CORE VALUE PROPOSITION
+
+Customer:
+
+> "Upload what medicine you need and let verified pharmacies near you compete with quotes."
+
+Pharmacy:
+
+> "Get medicine requests from customers in your area for a low monthly subscription."
+
+The marketplace should feel similar to the fundamental interaction model of inDrive:
+
+```text
+CUSTOMER REQUEST
+       ↓
+NEARBY VERIFIED PHARMACIES
+       ↓
+MULTIPLE QUOTES
+       ↓
+CUSTOMER COMPARES
+       ↓
+CUSTOMER SELECTS
+       ↓
+ORDER
+       ↓
+PICKUP / DELIVERY
+```
+
+Do not copy inDrive branding, UI, assets, or proprietary design.
+
+Only use the marketplace interaction concept.
+
+---
+
+# 3. TECHNOLOGY STACK
+
+Build the Android application using:
+
+- Kotlin
+- Jetpack Compose
+- Material 3
+- MVVM / Clean Architecture where appropriate
+- Firebase Authentication
+- Cloud Firestore
+- Firebase Cloud Storage
+- Firebase Cloud Messaging
+- Firebase Cloud Functions
+- Firebase App Check
+- Firebase Crashlytics
+- Firebase Analytics
+- Google Maps SDK
+- Google Maps / Places APIs where required
+
+Use Firebase as the primary backend.
+
+Do not introduce unnecessary backend infrastructure.
+
+The application must be structured so that Firebase configuration can be added through the standard Android `google-services.json`.
+
+Use environment/configuration abstraction for:
+
+- Firebase
+- Google Maps API key
+- Application name
+- support email
+- support phone
+- legal URLs
+- subscription pricing
+- feature flags
+
+Do not hard-code secrets.
+
+---
+
+# 4. USER TYPES
+
+There are four primary roles:
+
+## CUSTOMER
+
+Can:
+
+- register
+- login
+- manage profile
+- add addresses
+- submit medicine requests
+- upload prescriptions
+- add medicines manually
+- receive quotes
+- compare quotes
+- accept a quote
+- place orders
+- choose delivery/pickup
+- track orders
+- track rider
+- view order history
+- rate pharmacy
+- report an issue
+
+---
+
+## PHARMACY / MEDICAL STORE
+
+A pharmacy is NOT automatically active after registration.
+
+Lifecycle:
+
+```text
+REGISTERED
+    ↓
+KYC SUBMITTED
+    ↓
+UNDER REVIEW
+    ↓
+APPROVED
+    ↓
+ACTIVE
+```
+
+Only ACTIVE pharmacies can:
+
+- receive medicine requests
+- submit quotes
+- receive orders
+- sell through the marketplace
+
+Pharmacy features:
+
+- registration
+- KYC
+- document upload
+- store profile
+- service area
+- operating hours
+- medicine requests
+- prescription viewing
+- quote builder
+- order management
+- rider management
+- earnings
+- subscription
+- notifications
+- analytics
+- ratings
+
+---
+
+## RIDER
+
+A rider belongs to a pharmacy.
+
+Rider features:
+
+- login
+- assigned deliveries
+- order details
+- customer delivery location
+- navigation
+- online/offline status
+- live GPS location
+- delivery status
+- proof of delivery
+- delivery history
+
+A rider must NOT independently sell medicines.
+
+---
+
+## ADMIN
+
+Admin controls the marketplace.
+
+Admin features:
+
+- dashboard
+- pharmacy approval
+- KYC verification
+- document verification
+- license verification records
+- pharmacy management
+- customer management
+- rider management
+- city management
+- medicine categories
+- medicine units
+- requests
+- quotes
+- orders
+- disputes
+- subscriptions
+- payments
+- reports
+- notifications
+- audit logs
+- platform settings
+
+---
+
+# 5. AUTHENTICATION
+
+Implement Firebase Authentication.
+
+Support:
+
+- phone authentication
+- email/password authentication
+
+Structure authentication so Google Sign-In can be added later.
+
+After registration, the user must select their role where appropriate.
+
+Do NOT automatically create every user as a customer.
+
+The selected role determines onboarding.
+
+Customer:
+
+```text
+Register
+→ Customer profile
+→ Home
+```
+
+Pharmacy:
+
+```text
+Register
+→ Pharmacy KYC
+→ Document submission
+→ Pending admin review
+→ Approval
+→ Pharmacy dashboard
+```
+
+Rider:
+
+```text
+Rider account
+→ Created/invited by pharmacy
+→ Login
+→ Rider dashboard
+```
+
+Admin:
+
+Admin accounts must be provisioned securely and must not be created through ordinary public registration.
+
+---
+
+# 6. CUSTOMER ONBOARDING
+
+Customer fields:
+
+- full name
+- phone
+- email
+- profile photo optional
+- city
+- default address
+
+Allow multiple addresses.
+
+Address:
+
+- label
+- address
+- latitude
+- longitude
+- city
+- area
+- notes
+
+Request location permission only when necessary.
+
+---
+
+# 7. CUSTOMER HOME SCREEN
+
+Create a professional production-ready dashboard.
+
+Top:
+
+- greeting
+- current location
+- notifications
+
+Main CTA:
+
+## "What medicine do you need?"
+
+Two primary actions:
+
+### Upload Prescription
+
+### Add Medicines
+
+Secondary:
+
+- Active Requests
+- Active Orders
+- Order History
+
+Show a simple explanation:
+
+> "Send your medicine request to verified pharmacies near you and compare their quotes."
+
+Do not overload the home screen.
+
+---
+
+# 8. CREATE MEDICINE REQUEST
+
+Customer can create a request in two ways.
+
+## METHOD A — PRESCRIPTION
+
+Allow:
+
+- camera
+- gallery
+- PDF upload
+
+Supported formats:
+
+- JPG
+- JPEG
+- PNG
+- PDF
+
+Show uploaded prescription preview.
+
+Allow customer to add notes.
+
+Example:
+
+> "Please provide the cheapest available option."
+
+OR:
+
+> "Need delivery within 1 hour."
+
+Do NOT automatically approve or interpret a prescription.
+
+Pharmacies must review the original prescription.
+
+---
+
+# 9. MANUAL MEDICINE REQUEST
+
+Allow customer to add medicine items.
+
+Each item contains:
+
+- medicine name
+- strength
+- dosage/form
+- quantity
+- unit
+- optional notes
+
+Units:
+
+- tablet
+- strip
+- box
+- bottle
+- sachet
+- tube
+- piece
+- pack
+- other
+
+Example:
+
+```text
+Panadol
+500mg
+10 tablets
+```
+
+Allow multiple medicines.
+
+Customer can:
+
+- add
+- edit
+- remove
+- reorder items
+
+Before submitting, show a complete request summary.
+
+---
+
+# 10. REQUEST SUBMISSION
+
+Customer selects:
+
+- delivery or pickup
+- delivery address if delivery
+- preferred delivery time optional
+- additional notes
+
+Then:
+
+## "Send Request"
+
+Before final submission:
+
+> "Your request will be shared with eligible verified pharmacies in your selected area."
+
+After submission:
+
+```text
+REQUESTED
+```
+
+Then:
+
+```text
+MATCHING PHARMACIES
+```
+
+Then:
+
+```text
+WAITING FOR QUOTES
+```
+
+---
+
+# 11. PHARMACY MATCHING
+
+Do not initially send every request to every pharmacy in the entire city.
+
+Use:
+
+1. customer city
+2. customer coordinates
+3. pharmacy service area
+4. pharmacy active status
+5. pharmacy operating hours
+6. pharmacy delivery capability
+7. optional radius
+
+Initial MVP logic:
+
+```text
+Customer City
+        ↓
+Active Verified Pharmacies
+        ↓
+Pharmacies serving that city
+        ↓
+Notify eligible pharmacies
+```
+
+Later support radius-based matching.
+
+Do not expose private customer information unnecessarily.
+
+---
+
+# 12. PHARMACY NOTIFICATION
+
+When a matching request is created:
+
+Send:
+
+- Firebase push notification
+- in-app notification
+
+Example:
+
+> New medicine request available
+>
+> 4 medicines
+> Delivery required
+> Area: Johar Town
+>
+> View Request
+
+Do not include sensitive prescription contents in push notification.
+
+---
+
+# 13. PHARMACY DASHBOARD
+
+Main sections:
+
+- Dashboard
+- New Requests
+- My Quotes
+- Orders
+- Riders
+- Store Profile
+- Subscription
+- Notifications
+- Settings
+
+Dashboard cards:
+
+- New requests
+- Quotes sent
+- Active orders
+- Completed orders
+- Monthly sales
+- Response rate
+
+---
+
+# 14. PHARMACY REQUEST SCREEN
+
+Show:
+
+- request ID
+- time remaining
+- customer area
+- delivery/pickup
+- requested medicines
+- uploaded prescription if present
+- customer notes
+
+Do not unnecessarily expose customer personal information before order acceptance.
+
+---
+
+# 15. QUOTE BUILDER
+
+This is one of the most important screens in the entire application.
+
+For each medicine:
+
+```text
+Requested Medicine
+Strength
+Requested Quantity
+Requested Unit
+
+Availability:
+Available
+Partially Available
+Unavailable
+
+Offered Quantity
+Offered Unit
+Unit Price
+Subtotal
+Notes
+```
+
+Example:
+
+Customer:
+
+```text
+Augmentin 625mg
+7 tablets
+```
+
+Pharmacy:
+
+```text
+Available: Yes
+
+Offered quantity:
+10 tablets
+
+Unit:
+Strip
+
+Price:
+Rs. 350
+
+Notes:
+1 strip contains 10 tablets
+```
+
+The pharmacy must clearly specify the offered unit.
+
+Support:
+
+- box
+- strip
+- tablet
+- bottle
+- sachet
+- tube
+- piece
+- pack
+- custom unit
+
+Calculate subtotal automatically.
+
+---
+
+# 16. PARTIAL AVAILABILITY
+
+If customer asks:
+
+> 20 tablets
+
+and pharmacy only has:
+
+> 12 tablets
+
+Allow:
+
+```text
+Available quantity: 12
+Unit: tablet
+Price per tablet: Rs. X
+```
+
+Mark:
+
+**PARTIALLY AVAILABLE**
+
+Customer can decide whether to accept.
+
+---
+
+# 17. QUOTE TOTAL
+
+Calculate:
+
+```text
+Medicine Subtotal
++
+Delivery Fee
++
+Optional Platform Fee
+=
+Grand Total
+```
+
+Do not charge platform commission in the initial MVP.
+
+Keep the architecture ready for future commission.
+
+---
+
+# 18. QUOTE EXPIRATION
+
+Quotes must expire.
+
+Default:
+
+**30 minutes**
+
+Make this configurable by admin.
+
+Display:
+
+> Quote expires in 18:42
+
+Expired quotes cannot be accepted.
+
+---
+
+# 19. CUSTOMER QUOTE COMPARISON
+
+This is the core marketplace screen.
+
+Display pharmacy cards:
+
+```text
+Pharmacy Name
+Verified badge
+Rating
+
+Medicine total
+Delivery fee
+Grand total
+
+Estimated delivery time
+
+Availability summary
+
+View Details
+```
+
+Example:
+
+```text
+City Pharmacy ✓
+
+Medicine: Rs. 430
+Delivery: Rs. 80
+----------------
+Total: Rs. 510
+
+ETA: 30–40 min
+
+[View Quote]
+```
+
+Allow sorting:
+
+- lowest total
+- fastest delivery
+- highest rating
+- nearest pharmacy
+
+Do NOT automatically select the cheapest quote.
+
+The customer chooses.
+
+---
+
+# 20. QUOTE DETAILS
+
+Show:
+
+- pharmacy
+- pharmacy rating
+- pharmacy distance
+- medicine-by-medicine breakdown
+- offered quantity
+- unit
+- unit price
+- subtotal
+- delivery fee
+- total
+- estimated delivery
+- quote expiry
+- pharmacy notes
+
+CTA:
+
+## Accept Quote
+
+---
+
+# 21. ORDER CREATION
+
+When customer accepts:
+
+```text
+QUOTE_ACCEPTED
+      ↓
+ORDER_CREATED
+```
+
+The other quotes should become:
+
+```text
+NOT_SELECTED
+```
+
+The selected pharmacy receives:
+
+> Your quote has been accepted.
+
+The pharmacy must confirm the order.
+
+Order states:
+
+```text
+PENDING_PHARMACY_CONFIRMATION
+CONFIRMED
+PREPARING
+READY_FOR_PICKUP
+OUT_FOR_DELIVERY
+DELIVERED
+CANCELLED
+REJECTED
+EXPIRED
+```
+
+Implement controlled state transitions.
+
+Do not allow arbitrary clients to update order statuses.
+
+Use Cloud Functions/security rules where appropriate.
+
+---
+
+# 22. PICKUP
+
+Customer can choose:
+
+## Pickup
+
+Show:
+
+- pharmacy address
+- map
+- opening hours
+- pickup instructions
+
+Pharmacy marks:
+
+```text
+READY_FOR_PICKUP
+```
+
+Customer receives notification.
+
+After pickup:
+
+```text
+DELIVERED
+```
+
+or a suitable pickup-completed state.
+
+---
+
+# 23. DELIVERY
+
+Customer can select:
+
+## Delivery
+
+Pharmacy provides:
+
+- delivery fee
+- estimated delivery time
+
+Pharmacy assigns a rider.
+
+---
+
+# 24. RIDER MANAGEMENT
+
+Pharmacy dashboard:
+
+## Riders
+
+Allow pharmacy owner/admin to:
+
+- add rider
+- edit rider
+- deactivate rider
+- view rider status
+
+Rider fields:
+
+- name
+- phone
+- photo
+- vehicle type
+- vehicle number
+- active status
+
+Rider accounts belong to the pharmacy.
+
+---
+
+# 25. RIDER APP
+
+Rider dashboard:
+
+```text
+ONLINE / OFFLINE
+```
+
+Show:
+
+- assigned deliveries
+- active delivery
+- completed deliveries
+
+Active delivery:
+
+```text
+Pickup:
+Pharmacy
+
+Destination:
+Customer
+
+Order:
+ORD-1234
+```
+
+Buttons:
+
+- Navigate to customer
+- Mark picked up
+- Start delivery
+- Mark delivered
+
+---
+
+# 26. LIVE RIDER TRACKING
+
+Use Firebase Realtime Database or an appropriate Firebase real-time mechanism for live location.
+
+Do NOT continuously write GPS coordinates to Firestore every second.
+
+Use efficient location updates.
+
+Example:
+
+- active delivery only
+- configurable interval
+- stop tracking after delivery
+
+Customer sees:
+
+```text
+Rider location
++
+pharmacy
++
+destination
+```
+
+Use Google Maps.
+
+Show:
+
+- rider marker
+- destination
+- route where available
+- estimated arrival
+
+---
+
+# 27. CUSTOMER ORDER TRACKING
+
+Customer order screen:
+
+```text
+Order Confirmed
+      ↓
+Preparing
+      ↓
+Ready
+      ↓
+Out for Delivery
+      ↓
+Delivered
+```
+
+When rider is active:
+
+Show live map.
+
+---
+
+# 28. PHARMACY KYC
+
+This is mandatory.
+
+A pharmacy cannot sell before approval.
+
+Registration flow:
+
+```text
+Create Pharmacy Account
+        ↓
+Store Information
+        ↓
+Owner Information
+        ↓
+License Information
+        ↓
+Qualified Person Information
+        ↓
+Upload Documents
+        ↓
+Submit KYC
+        ↓
+Admin Review
+        ↓
+Approved / Rejected
+```
+
+Collect relevant documents according to applicable provincial requirements.
+
+Possible fields:
+
+### Owner
+
+- full name
+- CNIC
+- phone
+- email
+- address
+
+### Store
+
+- store name
+- store address
+- city
+- latitude
+- longitude
+- store photos
+
+### License
+
+- license number
+- license type
+- issue date
+- expiry date
+- issuing authority
+- license document
+
+### Qualified Person
+
+- name
+- registration details
+- supporting document
+
+Allow configurable document types from Admin.
+
+Do NOT assume the same documents apply identically in every province.
+
+---
+
+# 29. KYC STATUS
+
+Use:
+
+```text
+DRAFT
+SUBMITTED
+UNDER_REVIEW
+NEEDS_CORRECTION
+APPROVED
+REJECTED
+SUSPENDED
+```
+
+Admin can request corrections.
+
+Pharmacy receives:
+
+> Your KYC requires additional information.
+
+Show exactly which document needs correction.
+
+---
+
+# 30. DOCUMENT STORAGE
+
+Store private KYC documents in Firebase Storage.
+
+Do not make them publicly accessible.
+
+Use:
+
+- authenticated access
+- security rules
+- admin-only access
+- pharmacy-owner access to their own documents
+
+Prescription documents must also be private.
+
+Do not expose storage URLs publicly.
+
+---
+
+# 31. ADMIN KYC DASHBOARD
+
+Admin sees:
+
+```text
+Pharmacy Name
+City
+KYC Status
+License Status
+Submitted Date
+```
+
+Open pharmacy:
+
+- owner information
+- store information
+- license
+- documents
+- qualified person
+- submitted data
+- review history
+
+Actions:
+
+- Approve
+- Reject
+- Request correction
+- Suspend
+
+Require rejection/correction reason.
+
+---
+
+# 32. PHARMACY VERIFICATION BADGE
+
+After approval show:
+
+**Verified Pharmacy ✓**
+
+Do not display this badge until all required verification conditions are satisfied.
+
+---
+
+# 33. LICENSE EXPIRATION
+
+Implement automated monitoring.
+
+If license expiry approaches:
+
+> Your pharmacy license expires in 30 days.
+
+If expired:
+
+```text
+SELLING_ENABLED = FALSE
+```
+
+The pharmacy should no longer receive new medicine requests until the license status is resolved.
+
+Do not delete the pharmacy.
+
+Suspend marketplace selling while preserving records.
+
+---
+
+# 34. SUBSCRIPTION
+
+Initial pharmacy subscription:
+
+# Rs. 500 / month
+
+Position it as:
+
+> Marketplace Access
+
+Not as a license.
+
+The pharmacy pays Rs. 500/month to receive and respond to customer medicine requests.
+
+Initial MVP can implement subscription status without a full online payment gateway.
+
+Support:
+
+```text
+TRIAL
+ACTIVE
+PAST_DUE
+EXPIRED
+CANCELLED
+SUSPENDED
+```
+
+Admin should be able to:
+
+- activate subscription
+- extend subscription
+- provide trial
+- suspend subscription
+- view subscription history
+
+Architecture should support online payment integration later.
+
+---
+
+# 35. FREE TRIAL
+
+Default:
+
+**30-day free trial**
+
+Make this configurable.
+
+After trial:
+
+```text
+Subscription Expired
+        ↓
+Cannot receive new requests
+        ↓
+Can still access existing orders/history
+```
+
+Admin can override subscription status.
+
+---
+
+# 36. FUTURE REVENUE ARCHITECTURE
+
+Design the backend so later we can support:
+
+```text
+Basic
+Rs. 500/month
+
+Pro
+Rs. 1,000/month
+
+Premium
+Rs. 2,000/month
+```
+
+And potentially:
+
+- transaction commission
+- promoted pharmacy
+- premium placement
+- analytics
+- multi-branch
+- inventory integrations
+
+Do not implement unnecessary monetization now.
+
+---
+
+# 37. CITY MANAGEMENT
+
+Admin creates cities.
+
+Each city:
+
+- name
+- province
+- active
+- supported
+- coordinates optional
+
+Pharmacies select their city.
+
+Customers select their city/location.
+
+Requests are matched to active pharmacies serving that city.
+
+Make this architecture ready for radius-based matching.
+
+---
+
+# 38. PHARMACY SERVICE AREA
+
+Pharmacy can configure:
+
+- city
+- delivery available
+- delivery radius
+- minimum order optional
+- delivery fee
+- operating hours
+
+For MVP:
+
+Use city-based matching.
+
+Later:
+
+Use geographic radius.
+
+---
+
+# 39. MEDICINE MASTER DATA
+
+Admin can create medicine records:
+
+- name
+- generic name
+- brand
+- strength
+- dosage form
+- category
+- common units
+- active/inactive
+
+However, manual requests must allow customers to type medicine names that are not currently in the master database.
+
+Do not block requests because a medicine does not exist in the catalog.
+
+---
+
+# 40. MEDICINE SEARCH
+
+Customer can search:
+
+```text
+Medicine name
+Generic name
+Brand
+Strength
+```
+
+Suggestions should appear.
+
+But customer must be able to manually enter a medicine.
+
+---
+
+# 41. PRESCRIPTION SAFETY
+
+Do NOT build an automated system that diagnoses patients.
+
+Do NOT recommend medicines.
+
+Do NOT automatically substitute prescription medicines.
+
+Do NOT tell the customer that a medicine is medically appropriate.
+
+The platform is a marketplace and ordering layer.
+
+The pharmacy/qualified professional is responsible for reviewing prescriptions and fulfilling according to applicable requirements.
+
+AI, if introduced later, may assist with:
+
+- OCR
+- medicine-name extraction
+- spelling suggestions
+
+but must preserve the original prescription and require human verification.
+
+---
+
+# 42. NOTIFICATIONS
+
+Use Firebase Cloud Messaging.
+
+Customer notifications:
+
+- request submitted
+- pharmacy quote received
+- quote expiring
+- quote accepted
+- pharmacy confirmed
+- order preparing
+- ready for pickup
+- rider assigned
+- rider approaching
+- delivered
+- cancellation
+- KYC updates
+
+Pharmacy notifications:
+
+- new request
+- request expiring
+- quote accepted
+- order cancelled
+- subscription expiring
+- KYC status
+- license expiry
+
+Rider:
+
+- new delivery
+- delivery cancelled
+- customer location updated
+
+---
+
+# 43. NOTIFICATION CENTER
+
+Create an in-app notification center.
+
+Each notification:
+
+- title
+- body
+- type
+- related entity ID
+- read/unread
+- createdAt
+
+Clicking notification should navigate to the correct screen.
+
+---
+
+# 44. REVIEWS
+
+After completed order:
+
+Customer can rate:
+
+- pharmacy
+- delivery experience
+
+Rating:
+
+1–5 stars
+
+Optional review.
+
+Only customers with completed orders can review that pharmacy.
+
+Prevent duplicate reviews for the same order.
+
+---
+
+# 45. DISPUTES
+
+Customer can report:
+
+- wrong medicine
+- missing medicine
+- damaged package
+- order not delivered
+- pricing issue
+- other
+
+Pharmacy can also report customer/order issues.
+
+Admin can investigate.
+
+Create:
+
+```text
+disputes
+```
+
+with:
+
+- orderId
+- reporterId
+- type
+- description
+- attachments
+- status
+- admin notes
+- resolution
+- timestamps
+
+---
+
+# 46. PRIVACY
+
+Prescription and KYC documents contain sensitive information.
+
+Implement strict access control.
+
+Customer:
+
+- can access own prescriptions
+- can access own orders
+
+Pharmacy:
+
+- can access prescription only for requests/orders they are authorized to handle
+
+Admin:
+
+- authorized access for verification/support
+
+Rider:
+
+- should NOT receive prescription documents unless absolutely necessary.
+
+Never expose prescriptions through public storage URLs.
+
+---
+
+# 47. FIRESTORE DATA MODEL
+
+Use a scalable Firestore structure.
+
+Suggested collections:
+
+```text
+users
+pharmacies
+pharmacyKyc
+pharmacyDocuments
+riders
+cities
+medicines
+medicineCategories
+medicineUnits
+medicineRequests
+medicineRequestItems
+quotes
+quoteItems
+orders
+orderItems
+deliveryTracking
+notifications
+reviews
+disputes
+subscriptions
+subscriptionPlans
+adminAuditLogs
+platformSettings
+```
+
+Use references/IDs rather than duplicating large objects.
+
+Include:
+
+- createdAt
+- updatedAt
+- createdBy
+- updatedBy
+
+where relevant.
+
+Use server timestamps.
+
+---
+
+# 48. FIRESTORE SECURITY
+
+Security is critical.
+
+Implement Firebase Security Rules.
+
+Customers:
+
+- read/write only their own profile
+- create their own requests
+- read their own quotes
+- read their own orders
+- cannot modify pharmacy quotes
+- cannot modify order states arbitrarily
+
+Pharmacies:
+
+- read only eligible requests
+- create/update their own quotes
+- access their own orders
+- access their own KYC documents
+- cannot approve themselves
+- cannot modify other pharmacies
+
+Riders:
+
+- access only assigned deliveries
+- update only permitted delivery/location fields
+
+Admins:
+
+- controlled admin access
+
+Never rely only on frontend role checks.
+
+Enforce authorization at the backend/security-rule level.
+
+---
+
+# 49. CLOUD FUNCTIONS
+
+Use Cloud Functions for trusted operations such as:
+
+- request distribution
+- pharmacy notification
+- quote expiry
+- quote acceptance
+- order creation
+- order state validation
+- subscription expiry
+- license expiry reminders
+- notification fan-out
+- audit logs
+- review validation
+
+Never trust client-provided totals.
+
+Recalculate important totals server-side.
+
+---
+
+# 50. REQUEST MATCHING FUNCTION
+
+When request is submitted:
+
+```text
+Create request
+      ↓
+Validate customer
+      ↓
+Validate request
+      ↓
+Find eligible pharmacies
+      ↓
+Create request recipient records
+      ↓
+Send FCM notifications
+```
+
+Track which pharmacies were notified.
+
+Do not expose other pharmacies' identities or quotes to pharmacies.
+
+---
+
+# 51. QUOTE PRIVACY
+
+A pharmacy must NOT see:
+
+- other pharmacy names
+- other pharmacy prices
+- other pharmacy quotes
+
+This is essential.
+
+The marketplace must not turn into a pharmacy-to-pharmacy price manipulation system.
+
+Only the customer can compare quotes.
+
+---
+
+# 52. CUSTOMER PRIVACY
+
+Before quote acceptance, pharmacies should receive only the information required to prepare the quote.
+
+Avoid exposing:
+
+- unnecessary customer phone
+- full address
+- private profile information
+
+After order acceptance, expose the information necessary for fulfillment.
+
+---
+
+# 53. UI/UX DESIGN
+
+Create a professional healthcare marketplace interface.
+
+Do NOT make it look childish.
+
+Do NOT use excessive gradients.
+
+Do NOT use excessive cards with heavy shadows.
+
+Do NOT make every element colorful.
+
+Use:
+
+- clean white/light surfaces
+- professional blue/navy primary color
+- restrained green for success
+- amber for warning
+- red for critical states
+- strong typography
+- consistent spacing
+- clear hierarchy
+- accessible contrast
+
+The UI should feel:
+
+**Trusted + professional + modern + simple**
+
+not:
+
+**generic AI-generated startup UI**
+
+---
+
+# 54. CUSTOMER NAVIGATION
+
+Use bottom navigation:
+
+```text
+Home
+Requests
+Orders
+Notifications
+Profile
+```
+
+---
+
+# 55. PHARMACY NAVIGATION
+
+Use:
+
+```text
+Dashboard
+Requests
+Orders
+Riders
+Profile
+```
+
+Subscription/KYC/settings can be accessible from profile/settings.
+
+---
+
+# 56. RIDER NAVIGATION
+
+Use:
+
+```text
+Home
+Active Delivery
+History
+Profile
+```
+
+---
+
+# 57. ADMIN WEB DASHBOARD
+
+The admin dashboard can be a responsive web interface.
+
+Recommended:
+
+- Next.js
+- Tailwind CSS
+- Firebase
+
+Admin sections:
+
+```text
+Dashboard
+Pharmacies
+KYC Review
+Customers
+Requests
+Quotes
+Orders
+Riders
+Cities
+Medicines
+Subscriptions
+Disputes
+Reviews
+Reports
+Notifications
+Settings
+Audit Logs
+```
+
+---
+
+# 58. ADMIN DASHBOARD METRICS
+
+Show:
+
+- total customers
+- active pharmacies
+- pending KYC
+- active requests
+- quotes today
+- orders today
+- completed orders
+- cancelled orders
+- monthly recurring subscription revenue
+- active subscriptions
+- expired subscriptions
+
+Charts:
+
+- requests over time
+- quotes over time
+- orders over time
+- active pharmacies by city
+- conversion from request → quote
+- quote → order
+
+---
+
+# 59. SEARCH AND FILTERS
+
+Admin must be able to search/filter:
+
+Pharmacies:
+
+- name
+- city
+- status
+- KYC
+- license
+- subscription
+
+Requests:
+
+- status
+- city
+- date
+
+Orders:
+
+- status
+- pharmacy
+- city
+- date
+
+Users:
+
+- name
+- phone
+- email
+
+---
+
+# 60. AUDIT LOGS
+
+Log sensitive admin actions:
+
+- KYC approval
+- KYC rejection
+- pharmacy suspension
+- pharmacy activation
+- license changes
+- subscription changes
+- dispute resolution
+
+Record:
+
+- admin ID
+- action
+- target
+- timestamp
+- reason
+
+---
+
+# 61. ERROR HANDLING
+
+Every async operation must have:
+
+- loading state
+- success state
+- empty state
+- error state
+- retry action
+
+Do not show raw Firebase exceptions to users.
+
+Use friendly messages.
+
+Example:
+
+Instead of:
+
+> FirebaseError: permission-denied
+
+Show:
+
+> "You don't have permission to perform this action."
+
+---
+
+# 62. OFFLINE HANDLING
+
+Use Firebase offline capabilities where appropriate.
+
+Show:
+
+> You're offline.
+
+Queue safe operations where possible.
+
+Do not queue sensitive financial/order operations blindly.
+
+---
+
+# 63. PERFORMANCE
+
+Optimize for Pakistani mobile users and variable network conditions.
+
+Requirements:
+
+- compressed prescription images
+- lazy loading
+- pagination
+- efficient Firestore queries
+- minimal unnecessary reads
+- cached pharmacy data
+- optimized images
+- efficient GPS tracking
+
+Do not listen to entire collections in real time.
+
+Use targeted listeners.
+
+---
+
+# 64. SECURITY
+
+Implement:
+
+- Firebase App Check
+- Firebase Security Rules
+- role-based access control
+- secure storage
+- private documents
+- server-side validation
+- server timestamps
+- audit logs
+- rate limiting where appropriate
+- input validation
+
+Never store passwords manually.
+
+Never put Firebase Admin credentials in the Android application.
+
+Never put private service-account keys in frontend code.
+
+---
+
+# 65. PAYMENT ARCHITECTURE
+
+For MVP, support:
+
+### Cash on Delivery
+
+and:
+
+### Pay at Pickup
+
+Keep payment architecture extensible.
+
+Do not assume Stripe availability.
+
+Create an abstraction:
+
+```text
+PaymentMethod
+PaymentStatus
+PaymentTransaction
+```
+
+so a Pakistani payment provider can be integrated later.
+
+Do not block order creation simply because online payment is not implemented.
+
+---
+
+# 66. SUBSCRIPTION PAYMENT
+
+For the initial MVP:
+
+Implement subscription records and admin-controlled activation.
+
+Prepare architecture for future Pakistani payment methods.
+
+Do not hard-code a foreign payment gateway.
+
+---
+
+# 67. ADMIN SETTINGS
+
+Create configurable platform settings:
+
+- application name
+- support email
+- support phone
+- default quote expiry
+- default trial duration
+- pharmacy subscription price
+- delivery settings
+- request timeout
+- allowed file types
+- max prescription size
+- notification settings
+
+---
+
+# 68. FILE VALIDATION
+
+Prescription:
+
+- JPG
+- JPEG
+- PNG
+- PDF
+
+KYC:
+
+- configurable allowed types
+- file size limits
+
+Validate:
+
+- MIME type
+- file extension
+- file size
+
+Do not trust file extension alone.
+
+---
+
+# 69. EMPTY STATES
+
+Design useful empty states.
+
+Example:
+
+Customer:
+
+> "No requests yet."
+>
+> Upload a prescription or add medicines to get started.
+
+Pharmacy:
+
+> "No medicine requests available."
+>
+> We'll notify you when a customer near you needs medicines.
+
+Orders:
+
+> "No active orders."
+
+---
+
+# 70. LOADING STATES
+
+Use skeleton loaders rather than blank screens.
+
+---
+
+# 71. RESPONSIVE DESIGN
+
+The customer application is Android-first.
+
+Admin dashboard must work on:
+
+- desktop
+- tablet
+- mobile browser
+
+Pharmacy dashboard should be usable on both desktop and mobile web if implemented as web.
+
+---
+
+# 72. ACCESSIBILITY
+
+Support:
+
+- readable font sizes
+- sufficient contrast
+- touch targets
+- semantic labels
+- screen-reader-friendly controls
+- no color-only status indicators
+
+---
+
+# 73. DATA VALIDATION
+
+Validate:
+
+- phone numbers
+- email
+- CNIC format where applicable
+- license information
+- quantities
+- prices
+- addresses
+- city
+- required documents
+
+Never accept negative quantities or prices.
+
+---
+
+# 74. BUSINESS RULES
+
+Implement these rules:
+
+1. Unverified pharmacies cannot receive requests.
+2. Unapproved pharmacies cannot submit quotes.
+3. Expired/suspended pharmacies cannot sell.
+4. Customers cannot modify accepted quotes.
+5. Pharmacies cannot modify their quote after customer acceptance.
+6. Only one quote can be selected for a request.
+7. Expired quotes cannot be accepted.
+8. Only eligible pharmacies receive requests.
+9. Pharmacies cannot see competitors' quotes.
+10. Riders can only access assigned deliveries.
+11. Reviews can only be created after completed orders.
+12. Customers can only access their own prescriptions.
+13. KYC documents remain private.
+14. Prescription documents remain private.
+15. Admin actions are audited.
+16. Order totals must be calculated server-side.
+17. Pharmacy subscription status controls access to new requests.
+18. License expiry must disable selling where applicable.
+19. Cancelled orders cannot return to active states without a controlled flow.
+20. Completed orders cannot be arbitrarily edited.
+
+---
+
+# 75. REQUEST STATE MACHINE
+
+Implement:
+
+```text
+DRAFT
+↓
+SUBMITTED
+↓
+MATCHING
+↓
+OPEN_FOR_QUOTES
+↓
+QUOTE_SELECTED
+↓
+ORDER_CREATED
+↓
+COMPLETED
+```
+
+Alternative:
+
+```text
+CANCELLED
+EXPIRED
+```
+
+---
+
+# 76. QUOTE STATE MACHINE
+
+```text
+DRAFT
+↓
+SUBMITTED
+↓
+ACTIVE
+↓
+ACCEPTED
+```
+
+Alternative:
+
+```text
+REJECTED
+EXPIRED
+WITHDRAWN
+```
+
+---
+
+# 77. PHARMACY STATE MACHINE
+
+```text
+REGISTERED
+↓
+KYC_SUBMITTED
+↓
+UNDER_REVIEW
+↓
+APPROVED
+↓
+ACTIVE
+```
+
+Alternative:
+
+```text
+NEEDS_CORRECTION
+REJECTED
+SUSPENDED
+```
+
+---
+
+# 78. ORDER STATE MACHINE
+
+```text
+PENDING_CONFIRMATION
+↓
+CONFIRMED
+↓
+PREPARING
+↓
+READY_FOR_PICKUP
+↓
+OUT_FOR_DELIVERY
+↓
+DELIVERED
+```
+
+Alternative:
+
+```text
+CANCELLED
+REJECTED
+```
+
+Pickup can use a separate:
+
+```text
+READY_FOR_PICKUP
+↓
+PICKED_UP
+```
+
+---
+
+# 79. DEVELOPMENT STRATEGY
+
+Do not attempt to create a giant incomplete application in one pass.
+
+Build in vertical slices.
+
+## PHASE 1
+
+Foundation:
+
+- Firebase
+- authentication
+- roles
+- navigation
+- theme
+- Firestore models
+- security rules
+- base screens
+
+## PHASE 2
+
+Customer marketplace:
+
+- customer profile
+- medicine request
+- prescription upload
+- manual medicines
+- request submission
+
+## PHASE 3
+
+Pharmacy:
+
+- pharmacy registration
+- KYC
+- document upload
+- admin approval
+- pharmacy dashboard
+- incoming requests
+- quote builder
+
+## PHASE 4
+
+Marketplace:
+
+- quote comparison
+- quote acceptance
+- order creation
+- notifications
+
+## PHASE 5
+
+Delivery:
+
+- rider
+- pharmacy rider management
+- assignment
+- maps
+- GPS
+- live tracking
+
+## PHASE 6
+
+Admin:
+
+- complete admin dashboard
+- reports
+- disputes
+- subscriptions
+- audit logs
+
+---
+
+# 80. SEED DATA
+
+Create development seed data.
+
+Cities:
+
+- Lahore
+- Faisalabad
+- Islamabad
+- Rawalpindi
+- Karachi
+- Multan
+
+Create sample pharmacies.
+
+Create sample medicine requests.
+
+Create sample quotes.
+
+Create sample orders.
+
+Clearly mark seed/development data so it can be removed.
+
+---
+
+# 81. TEST ACCOUNTS
+
+Create a development-only mechanism/documentation for:
+
+```text
+Customer
+Pharmacy
+Rider
+Admin
+```
+
+Do not hard-code production passwords.
+
+---
+
+# 82. TESTING
+
+Implement:
+
+### Unit tests
+
+For:
+
+- quote calculations
+- order state transitions
+- subscription rules
+- pharmacy eligibility
+- request matching
+- quantity/unit calculations
+
+### Integration tests
+
+For:
+
+- authentication
+- request creation
+- quote creation
+- quote acceptance
+- order creation
+- notification flow
+
+### Security tests
+
+Verify:
+
+- customer cannot access another customer's prescription
+- pharmacy cannot access another pharmacy's quotes
+- pharmacy cannot approve itself
+- rider cannot access another rider's orders
+- unauthenticated user cannot access private documents
+- suspended pharmacy cannot submit quotes
+
+---
+
+# 83. IMPORTANT UX DETAIL
+
+The customer should never feel confused about:
+
+> "What exactly am I paying for?"
+
+Every quote must show:
+
+```text
+Medicine total
+Delivery fee
+Other applicable fee
+--------------------
+TOTAL
+```
+
+Every medicine must show:
+
+```text
+Requested quantity
+Offered quantity
+Unit
+Price
+Subtotal
+```
+
+Example:
+
+```text
+Panadol 500mg
+
+Requested:
+10 tablets
+
+Offered:
+10 tablets
+
+Price:
+Rs. 5/tablet
+
+Subtotal:
+Rs. 50
+```
+
+---
+
+# 84. PHARMACY QUOTE UX
+
+Make quote creation extremely fast.
+
+The pharmacy should be able to process a request in seconds/minutes.
+
+Avoid unnecessary forms.
+
+For each medicine:
+
+```text
+[Available ✓]
+
+Quantity [10]
+Unit [Tablet ▼]
+Price [5]
+
+[Next Medicine]
+```
+
+At the end:
+
+```text
+Medicine Total: Rs. 430
+
+Delivery Fee: Rs. 80
+
+Total: Rs. 510
+
+Estimated delivery: 30 min
+
+[Send Quote]
+```
+
+---
+
+# 85. CUSTOMER TRUST
+
+Display:
+
+- Verified Pharmacy badge
+- pharmacy rating
+- number of completed orders
+- estimated delivery
+- distance
+- quote expiration
+- clear price breakdown
+
+Do not display fake ratings or fake reviews.
+
+---
+
+# 86. ADMIN CONTROL OVER PHARMACY VISIBILITY
+
+Admin can:
+
+- activate
+- deactivate
+- suspend
+- hide
+- restore
+
+A hidden pharmacy should not appear in matching.
+
+---
+
+# 87. ANALYTICS
+
+Track events:
+
+Customer:
+
+- app_open
+- request_started
+- prescription_uploaded
+- medicine_added
+- request_submitted
+- quote_viewed
+- quote_accepted
+- order_completed
+
+Pharmacy:
+
+- request_received
+- request_viewed
+- quote_started
+- quote_submitted
+- order_received
+- order_completed
+
+Use Firebase Analytics.
+
+Do not collect unnecessary sensitive medical information in analytics events.
+
+---
+
+# 88. MVP SUCCESS METRICS
+
+Admin dashboard should eventually track:
+
+### Marketplace
+
+- requests/day
+- requests/week
+- requests/month
+- average quotes/request
+- request → quote conversion
+- quote → order conversion
+- average order value
+- average response time
+
+### Pharmacy
+
+- active pharmacies
+- pharmacy retention
+- requests/pharmacy
+- quotes/pharmacy
+- orders/pharmacy
+
+### Customer
+
+- active customers
+- repeat customers
+- average requests/customer
+
+### Business
+
+- active subscriptions
+- MRR
+- trial → paid conversion
+- pharmacy churn
+
+---
+
+# 89. DESIGN PRINCIPLE
+
+The product should communicate:
+
+## "Post once. Compare multiple pharmacies. Choose what works for you."
+
+Make this the central UX concept.
+
+The customer should never need to call five pharmacies individually.
+
+The marketplace does that work.
+
+---
+
+# 90. FINAL PRODUCT FLOW
+
+The completed product should support this exact journey:
+
+### Customer
+
+```text
+Open App
+ ↓
+Login
+ ↓
+Select Location
+ ↓
+Home
+ ↓
+Upload Prescription
+OR
+Add Medicines
+ ↓
+Review Request
+ ↓
+Choose Delivery/Pickup
+ ↓
+Submit Request
+ ↓
+Matching Pharmacies
+ ↓
+Wait for Quotes
+ ↓
+Receive Multiple Quotes
+ ↓
+Compare
+ ↓
+Select Pharmacy
+ ↓
+Order Confirmed
+ ↓
+Pharmacy Prepares
+ ↓
+Pickup OR Delivery
+ ↓
+Track Rider
+ ↓
+Receive Medicine
+ ↓
+Complete Order
+ ↓
+Rate Pharmacy
+```
+
+### Pharmacy
+
+```text
+Register
+ ↓
+Submit KYC
+ ↓
+Upload Documents
+ ↓
+Admin Verification
+ ↓
+Approved
+ ↓
+Subscribe / Activate
+ ↓
+Pharmacy Dashboard
+ ↓
+Receive Request
+ ↓
+Review Prescription / Medicines
+ ↓
+Check Stock
+ ↓
+Create Quote
+ ↓
+Send Quote
+ ↓
+Customer Accepts
+ ↓
+Confirm Order
+ ↓
+Prepare Medicine
+ ↓
+Assign Rider OR Pickup
+ ↓
+Complete Order
+ ↓
+Receive Rating
+```
+
+### Admin
+
+```text
+Admin Login
+ ↓
+Dashboard
+ ↓
+Review Pharmacy
+ ↓
+Verify KYC
+ ↓
+Verify License/Documents
+ ↓
+Approve
+ ↓
+Monitor Requests
+ ↓
+Monitor Quotes
+ ↓
+Monitor Orders
+ ↓
+Manage Users
+ ↓
+Manage Cities
+ ↓
+Manage Subscriptions
+ ↓
+Handle Disputes
+ ↓
+Reports
+```
+
+---
+
+# 91. IMPLEMENTATION QUALITY REQUIREMENTS
+
+Do not produce a prototype that only looks good.
+
+The application must have:
+
+- real Firebase integration
+- real authentication
+- real Firestore persistence
+- real Storage uploads
+- real FCM notifications
+- real role-based authorization
+- real KYC workflow
+- real request distribution
+- real quote workflow
+- real order workflow
+- real rider tracking architecture
+- proper loading/error/empty states
+- security rules
+- validation
+- reusable components
+- clean project structure
+
+Do not use fake local arrays for core functionality.
+
+If an external service cannot be configured during generation, create a clean service abstraction and clearly document the required configuration.
+
+---
+
+# 92. IMPORTANT: DO NOT OVERBUILD
+
+The initial production MVP must prioritize:
+
+1. Customer request
+2. Pharmacy KYC
+3. Pharmacy approval
+4. Pharmacy receiving requests
+5. Pharmacy submitting quotes
+6. Customer comparing quotes
+7. Customer selecting quote
+8. Order creation
+9. Pickup/delivery
+10. Basic rider tracking
+11. Admin management
+12. Rs. 500 pharmacy subscription architecture
+
+Do not build a full pharmacy ERP.
+
+Do not build a huge inventory system initially.
+
+Do not build AI diagnosis.
+
+Do not build automatic prescription interpretation.
+
+Do not build complex payment infrastructure initially.
+
+The marketplace is the product.
+
+---
+
+# 93. DELIVERABLES
+
+Generate a complete project with:
+
+- Android application
+- Admin web dashboard
+- Firebase backend configuration structure
+- Firestore schema
+- Firebase Security Rules
+- Cloud Functions
+- Storage rules
+- FCM notification architecture
+- Google Maps integration
+- KYC workflow
+- Subscription architecture
+- README
+- Firebase setup instructions
+- Google Maps setup instructions
+- environment/configuration documentation
+- development seed data
+- test documentation
+
+Before considering the implementation complete, inspect the entire application flow and fix:
+
+- broken navigation
+- missing states
+- permission errors
+- inconsistent UI
+- insecure Firestore rules
+- inaccessible documents
+- incorrect totals
+- invalid state transitions
+- missing notifications
+- race conditions around quote acceptance
+- expired quote handling
+- subscription restrictions
+
+The final result should feel like a serious Pakistani healthcare marketplace product, not a generic generated demo.
+
+# END MASTER PROMPT

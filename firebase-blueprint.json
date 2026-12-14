@@ -1,0 +1,517 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and selected marketplace role.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["CUSTOMER", "PHARMACY", "RIDER", "ADMIN"] },
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "cityId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "fullName", "phone", "email", "cityId", "cityName", "createdAt", "updatedAt"]
+    },
+    "CustomerAddress": {
+      "title": "CustomerAddress",
+      "description": "Saved delivery address for a customer.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "label": { "type": "string" },
+        "address": { "type": "string" },
+        "cityId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "area": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "notes": { "type": "string" },
+        "defaultAddress": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "label", "address", "cityId", "cityName", "area", "latitude", "longitude", "defaultAddress", "createdAt", "updatedAt"]
+    },
+    "City": {
+      "title": "City",
+      "description": "Supported marketplace city in Pakistan.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "province": { "type": "string" },
+        "active": { "type": "boolean" },
+        "supported": { "type": "boolean" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "province", "active", "supported", "latitude", "longitude", "createdAt", "updatedAt"]
+    },
+    "MedicineRecord": {
+      "title": "MedicineRecord",
+      "description": "Master medicine catalog suggestion item.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "genericName": { "type": "string" },
+        "brand": { "type": "string" },
+        "strength": { "type": "string" },
+        "dosageForm": { "type": "string" },
+        "category": { "type": "string" },
+        "commonUnits": { "type": "array" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "genericName", "brand", "strength", "dosageForm", "category", "commonUnits", "active", "createdAt", "updatedAt"]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global marketplace configuration managed by admin.",
+      "type": "object",
+      "properties": {
+        "appName": { "type": "string" },
+        "supportEmail": { "type": "string" },
+        "supportPhone": { "type": "string" },
+        "defaultQuoteExpiryMinutes": { "type": "integer" },
+        "defaultTrialDays": { "type": "integer" },
+        "monthlySubscriptionPricePkr": { "type": "integer" },
+        "commissionPercent": { "type": "number" },
+        "maxPrescriptionSizeMb": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["appName", "supportEmail", "supportPhone", "defaultQuoteExpiryMinutes", "defaultTrialDays", "monthlySubscriptionPricePkr", "commissionPercent", "maxPrescriptionSizeMb", "createdAt", "updatedAt"]
+    },
+    "Pharmacy": {
+      "title": "Pharmacy",
+      "description": "Pharmacy store profile, service area, verification state, and subscription state.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "storeName": { "type": "string" },
+        "storeAddress": { "type": "string" },
+        "cityId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "area": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "licenseExpiryMillis": { "type": "integer" },
+        "kycStatus": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "kycNotes": { "type": "string" },
+        "correctionFields": { "type": "array" },
+        "subscriptionStatus": { "type": "string", "enum": ["TRIAL", "ACTIVE", "PAST_DUE", "EXPIRED", "CANCELLED", "SUSPENDED"] },
+        "subscriptionPlan": { "type": "string", "enum": ["BASIC", "PRO", "PREMIUM"] },
+        "subscriptionPricePkr": { "type": "integer" },
+        "subscriptionExpiresAtMillis": { "type": "integer" },
+        "sellingEnabled": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "deliveryAvailable": { "type": "boolean" },
+        "deliveryRadiusKm": { "type": "number" },
+        "deliveryFeePkr": { "type": "integer" },
+        "minimumOrderPkr": { "type": "integer" },
+        "operatingHours": { "type": "string" },
+        "ratingAvg": { "type": "number" },
+        "ratingCount": { "type": "integer" },
+        "completedOrderCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "storeName", "storeAddress", "cityId", "cityName", "area", "latitude", "longitude", "phone", "email", "licenseNumber", "licenseExpiryMillis", "kycStatus", "subscriptionStatus", "subscriptionPlan", "subscriptionPricePkr", "subscriptionExpiresAtMillis", "sellingEnabled", "verified", "hidden", "deliveryAvailable", "deliveryRadiusKm", "deliveryFeePkr", "minimumOrderPkr", "operatingHours", "ratingAvg", "ratingCount", "completedOrderCount", "createdAt", "updatedAt"]
+    },
+    "PharmacyKyc": {
+      "title": "PharmacyKyc",
+      "description": "Sensitive owner, license, and qualified person KYC details.",
+      "type": "object",
+      "properties": {
+        "pharmacyId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "province": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "ownerCnic": { "type": "string" },
+        "ownerPhone": { "type": "string" },
+        "ownerEmail": { "type": "string" },
+        "ownerAddress": { "type": "string" },
+        "licenseNumber": { "type": "string" },
+        "licenseType": { "type": "string" },
+        "licenseAuthority": { "type": "string" },
+        "licenseIssueDate": { "type": "string" },
+        "licenseExpiryDate": { "type": "string" },
+        "qualifiedPersonName": { "type": "string" },
+        "qualifiedPersonReg": { "type": "string" },
+        "kycStatus": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "UNDER_REVIEW", "NEEDS_CORRECTION", "APPROVED", "REJECTED", "SUSPENDED"] },
+        "reviewerNotes": { "type": "string" },
+        "correctionItems": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pharmacyId", "ownerUid", "province", "ownerName", "ownerCnic", "ownerPhone", "ownerEmail", "ownerAddress", "licenseNumber", "licenseType", "licenseAuthority", "licenseIssueDate", "licenseExpiryDate", "qualifiedPersonName", "qualifiedPersonReg", "kycStatus", "createdAt", "updatedAt"]
+    },
+    "PharmacyDocument": {
+      "title": "PharmacyDocument",
+      "description": "Private KYC document metadata and secure storage path.",
+      "type": "object",
+      "properties": {
+        "pharmacyId": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "docType": { "type": "string" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "storagePath": { "type": "string" },
+        "previewBase64": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "VERIFIED", "NEEDS_CORRECTION", "REJECTED"] },
+        "adminComment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pharmacyId", "ownerUid", "docType", "fileName", "mimeType", "sizeBytes", "storagePath", "status", "createdAt", "updatedAt"]
+    },
+    "Rider": {
+      "title": "Rider",
+      "description": "Pharmacy-managed delivery rider.",
+      "type": "object",
+      "properties": {
+        "pharmacyId": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "riderUid": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "email": { "type": "string" },
+        "vehicleType": { "type": "string" },
+        "vehicleNumber": { "type": "string" },
+        "active": { "type": "boolean" },
+        "online": { "type": "boolean" },
+        "currentLat": { "type": "number" },
+        "currentLng": { "type": "number" },
+        "lastLocationUpdatedMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pharmacyId", "pharmacyOwnerUid", "name", "phone", "email", "vehicleType", "vehicleNumber", "active", "online", "currentLat", "currentLng", "lastLocationUpdatedMillis", "createdAt", "updatedAt"]
+    },
+    "MedicineRequest": {
+      "title": "MedicineRequest",
+      "description": "Customer medicine request shared with eligible verified pharmacies in their city/area.",
+      "type": "object",
+      "properties": {
+        "requestCode": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerArea": { "type": "string" },
+        "cityId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "fulfillmentType": { "type": "string", "enum": ["DELIVERY", "PICKUP"] },
+        "deliveryLat": { "type": "number" },
+        "deliveryLng": { "type": "number" },
+        "preferredTime": { "type": "string" },
+        "notes": { "type": "string" },
+        "hasPrescription": { "type": "boolean" },
+        "prescriptionFileName": { "type": "string" },
+        "prescriptionMimeType": { "type": "string" },
+        "items": { "type": "array" },
+        "eligiblePharmacyUids": { "type": "array" },
+        "eligiblePharmacyIds": { "type": "array" },
+        "quoteCount": { "type": "integer" },
+        "selectedQuoteId": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "MATCHING", "OPEN_FOR_QUOTES", "QUOTE_SELECTED", "ORDER_CREATED", "COMPLETED", "CANCELLED", "EXPIRED"] },
+        "expiresAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestCode", "customerUid", "customerArea", "cityId", "cityName", "fulfillmentType", "deliveryLat", "deliveryLng", "hasPrescription", "items", "eligiblePharmacyUids", "eligiblePharmacyIds", "quoteCount", "status", "expiresAtMillis", "createdAt", "updatedAt"]
+    },
+    "RequestPrescription": {
+      "title": "RequestPrescription",
+      "description": "Private prescription attachment restricted to customer, matched pharmacies, and admin.",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "eligiblePharmacyUids": { "type": "array" },
+        "fileName": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "storagePath": { "type": "string" },
+        "previewBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "customerUid", "eligiblePharmacyUids", "fileName", "mimeType", "sizeBytes", "storagePath", "createdAt"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Pharmacy quote competing on a customer medicine request (strictly private between customer and quoting pharmacy).",
+      "type": "object",
+      "properties": {
+        "requestId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "pharmacyId": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "pharmacyName": { "type": "string" },
+        "pharmacyVerified": { "type": "boolean" },
+        "pharmacyRating": { "type": "number" },
+        "pharmacyCompletedOrders": { "type": "integer" },
+        "pharmacyDistanceKm": { "type": "number" },
+        "cityId": { "type": "string" },
+        "fulfillmentType": { "type": "string", "enum": ["DELIVERY", "PICKUP"] },
+        "items": { "type": "array" },
+        "medicineSubtotalPkr": { "type": "integer" },
+        "deliveryFeePkr": { "type": "integer" },
+        "platformFeePkr": { "type": "integer" },
+        "grandTotalPkr": { "type": "integer" },
+        "etaMinutes": { "type": "integer" },
+        "availabilitySummary": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "ACTIVE", "ACCEPTED", "NOT_SELECTED", "REJECTED", "EXPIRED", "WITHDRAWN"] },
+        "expiresAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["requestId", "customerUid", "pharmacyId", "pharmacyOwnerUid", "pharmacyName", "pharmacyVerified", "pharmacyRating", "pharmacyCompletedOrders", "pharmacyDistanceKm", "cityId", "fulfillmentType", "items", "medicineSubtotalPkr", "deliveryFeePkr", "platformFeePkr", "grandTotalPkr", "etaMinutes", "availabilitySummary", "status", "expiresAtMillis", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Confirmed medicine order created from an accepted quote.",
+      "type": "object",
+      "properties": {
+        "orderNumber": { "type": "string" },
+        "requestId": { "type": "string" },
+        "quoteId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "deliveryArea": { "type": "string" },
+        "deliveryLat": { "type": "number" },
+        "deliveryLng": { "type": "number" },
+        "cityId": { "type": "string" },
+        "cityName": { "type": "string" },
+        "pharmacyId": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "pharmacyName": { "type": "string" },
+        "pharmacyAddress": { "type": "string" },
+        "pharmacyPhone": { "type": "string" },
+        "pharmacyLat": { "type": "number" },
+        "pharmacyLng": { "type": "number" },
+        "pharmacyHours": { "type": "string" },
+        "fulfillmentType": { "type": "string", "enum": ["DELIVERY", "PICKUP"] },
+        "paymentMethod": { "type": "string", "enum": ["CASH_ON_DELIVERY", "PAY_AT_PICKUP"] },
+        "paymentStatus": { "type": "string", "enum": ["PENDING", "PAID", "REFUNDED"] },
+        "status": { "type": "string", "enum": ["PENDING_PHARMACY_CONFIRMATION", "CONFIRMED", "PREPARING", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERED", "PICKED_UP", "CANCELLED", "REJECTED", "EXPIRED"] },
+        "items": { "type": "array" },
+        "medicineSubtotalPkr": { "type": "integer" },
+        "deliveryFeePkr": { "type": "integer" },
+        "platformFeePkr": { "type": "integer" },
+        "grandTotalPkr": { "type": "integer" },
+        "riderId": { "type": "string" },
+        "riderUid": { "type": "string" },
+        "riderName": { "type": "string" },
+        "riderPhone": { "type": "string" },
+        "riderVehicle": { "type": "string" },
+        "pickupInstructions": { "type": "string" },
+        "proofOfDeliveryNote": { "type": "string" },
+        "reviewed": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderNumber", "requestId", "quoteId", "customerUid", "customerName", "customerPhone", "deliveryAddress", "deliveryArea", "deliveryLat", "deliveryLng", "cityId", "cityName", "pharmacyId", "pharmacyOwnerUid", "pharmacyName", "pharmacyAddress", "pharmacyPhone", "pharmacyLat", "pharmacyLng", "pharmacyHours", "fulfillmentType", "paymentMethod", "paymentStatus", "status", "items", "medicineSubtotalPkr", "deliveryFeePkr", "platformFeePkr", "grandTotalPkr", "reviewed", "createdAt", "updatedAt"]
+    },
+    "DeliveryTracking": {
+      "title": "DeliveryTracking",
+      "description": "Active delivery rider coordinates for live map tracking.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "riderUid": { "type": "string" },
+        "riderLat": { "type": "number" },
+        "riderLng": { "type": "number" },
+        "heading": { "type": "number" },
+        "etaMinutes": { "type": "integer" },
+        "trackingActive": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "customerUid", "pharmacyOwnerUid", "riderUid", "riderLat", "riderLng", "heading", "etaMinutes", "trackingActive", "updatedAt"]
+    },
+    "NotificationItem": {
+      "title": "NotificationItem",
+      "description": "In-app notification record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "type": { "type": "string" },
+        "entityId": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "type", "entityId", "read", "createdAt"]
+    },
+    "Review": {
+      "title": "Review",
+      "description": "Completed order review for pharmacy and delivery experience.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "customerUid": { "type": "string" },
+        "customerName": { "type": "string" },
+        "pharmacyId": { "type": "string" },
+        "pharmacyRating": { "type": "integer" },
+        "deliveryRating": { "type": "integer" },
+        "comment": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "customerUid", "customerName", "pharmacyId", "pharmacyRating", "deliveryRating", "createdAt", "updatedAt"]
+    },
+    "Dispute": {
+      "title": "Dispute",
+      "description": "Order dispute submitted by customer or pharmacy.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "reporterUid": { "type": "string" },
+        "reporterRole": { "type": "string", "enum": ["CUSTOMER", "PHARMACY"] },
+        "customerUid": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "UNDER_REVIEW", "RESOLVED", "CLOSED"] },
+        "adminNotes": { "type": "string" },
+        "resolution": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "reporterUid", "reporterRole", "customerUid", "pharmacyOwnerUid", "type", "description", "status", "createdAt", "updatedAt"]
+    },
+    "SubscriptionRecord": {
+      "title": "SubscriptionRecord",
+      "description": "Pharmacy monthly marketplace access subscription record.",
+      "type": "object",
+      "properties": {
+        "pharmacyId": { "type": "string" },
+        "pharmacyOwnerUid": { "type": "string" },
+        "planId": { "type": "string", "enum": ["BASIC", "PRO", "PREMIUM"] },
+        "planName": { "type": "string" },
+        "amountPkr": { "type": "integer" },
+        "status": { "type": "string", "enum": ["TRIAL", "ACTIVE", "PAST_DUE", "EXPIRED", "CANCELLED", "SUSPENDED"] },
+        "periodStartMillis": { "type": "integer" },
+        "periodEndMillis": { "type": "integer" },
+        "paymentMethod": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["pharmacyId", "pharmacyOwnerUid", "planId", "planName", "amountPkr", "status", "periodStartMillis", "periodEndMillis", "paymentMethod", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable admin audit log entry.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "action": { "type": "string" },
+        "targetType": { "type": "string" },
+        "targetId": { "type": "string" },
+        "reason": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["adminUid", "adminEmail", "action", "targetType", "targetId", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Admin role registry documents."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles keyed by Firebase Auth UID."
+    },
+    "/users/{userId}/addresses/{addressId}": {
+      "schema": { "$ref": "#/entities/CustomerAddress" },
+      "description": "Customer saved delivery addresses."
+    },
+    "/cities/{cityId}": {
+      "schema": { "$ref": "#/entities/City" },
+      "description": "Supported marketplace cities."
+    },
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/MedicineRecord" },
+      "description": "Master medicine catalog."
+    },
+    "/platformSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Platform configuration."
+    },
+    "/pharmacies/{pharmacyId}": {
+      "schema": { "$ref": "#/entities/Pharmacy" },
+      "description": "Pharmacy store profiles."
+    },
+    "/pharmacyKyc/{pharmacyId}": {
+      "schema": { "$ref": "#/entities/PharmacyKyc" },
+      "description": "Private pharmacy KYC applications."
+    },
+    "/pharmacyDocuments/{docId}": {
+      "schema": { "$ref": "#/entities/PharmacyDocument" },
+      "description": "Private KYC document uploads."
+    },
+    "/riders/{riderId}": {
+      "schema": { "$ref": "#/entities/Rider" },
+      "description": "Pharmacy-owned riders."
+    },
+    "/medicineRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/MedicineRequest" },
+      "description": "Customer medicine requests."
+    },
+    "/medicineRequests/{requestId}/prescriptions/{prescriptionId}": {
+      "schema": { "$ref": "#/entities/RequestPrescription" },
+      "description": "Private prescription files for a medicine request."
+    },
+    "/quotes/{quoteId}": {
+      "schema": { "$ref": "#/entities/Quote" },
+      "description": "Competing pharmacy quotes."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer medicine orders."
+    },
+    "/deliveryTracking/{orderId}": {
+      "schema": { "$ref": "#/entities/DeliveryTracking" },
+      "description": "Live rider location tracking per active delivery order."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/NotificationItem" },
+      "description": "User-scoped notification center items."
+    },
+    "/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/Review" },
+      "description": "Order reviews keyed by orderId to prevent duplicates."
+    },
+    "/disputes/{disputeId}": {
+      "schema": { "$ref": "#/entities/Dispute" },
+      "description": "Order disputes."
+    },
+    "/subscriptions/{subscriptionId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRecord" },
+      "description": "Pharmacy subscription records."
+    },
+    "/adminAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin action audit trail."
+    }
+  }
+}

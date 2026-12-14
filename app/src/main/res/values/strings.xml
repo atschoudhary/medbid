@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">MedBid</string>
+    <string name="tagline">Upload what medicine you need and let verified pharmacies near you compete with quotes.</string>
+    <string name="pharmacy_tagline">Get medicine requests from customers in your area for a low monthly subscription.</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="home_headline">What medicine do you need?</string>
+    <string name="home_subheadline">Send your medicine request to verified pharmacies near you and compare their quotes.</string>
+    <string name="upload_prescription">Upload Prescription</string>
+    <string name="add_medicines">Add Medicines</string>
+    <string name="send_request">Send Request</string>
+    <string name="request_share_notice">Your request will be shared with eligible verified pharmacies in your selected area.</string>
+    <string name="accept_quote">Accept Quote</string>
+    <string name="verified_pharmacy">Verified Pharmacy</string>
+    <string name="offline_banner">You\'re offline. Showing cached data.</string>
+    <string name="support_email">support@medbid.pk</string>
+    <string name="support_phone">+92-300-0000000</string>
+    <string name="terms_url">https://medbid.pk/terms</string>
+    <string name="privacy_url">https://medbid.pk/privacy</string>
+</resources>

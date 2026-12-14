@@ -1,0 +1,855 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HELPERS (7 concise top-level helpers) ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        ('email' in request.auth.token &&
+         'email_verified' in request.auth.token &&
+         request.auth.token.email == 'ats7531331@gmail.com' &&
+         request.auth.token.email_verified == true)
+      );
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isOptString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    // --- COLLECTION RULES ---
+
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminId);
+    }
+
+    match /users/{userId} {
+      function isValidUserProfile(data) {
+        return data.userId is string && data.userId.size() <= 128 &&
+               data.role in ['CUSTOMER', 'PHARMACY', 'RIDER', 'ADMIN'] &&
+               data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+               data.phone is string && data.phone.size() <= 30 &&
+               data.email is string && data.email.size() <= 150 &&
+               data.cityId is string && data.cityId.size() <= 128 &&
+               data.cityName is string && data.cityName.size() <= 100 &&
+               isOptString(data, 'photoUrl', 500) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role in ['CUSTOMER', 'PHARMACY', 'RIDER'] || isAdmin()) &&
+                       incoming().keys().hasAll(['userId', 'role', 'fullName', 'phone', 'email', 'cityId', 'cityName', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'fullName', 'phone', 'email', 'cityId', 'cityName', 'photoUrl', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) && isValidUserProfile(incoming()) && (
+        isAdmin() ||
+        (
+          request.auth.uid == userId &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().role == existing().role &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phone', 'email', 'cityId', 'cityName', 'photoUrl', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(userId);
+
+      match /addresses/{addressId} {
+        function isValidAddress(data) {
+          return data.userId is string && data.userId.size() <= 128 &&
+                 data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+                 data.address is string && data.address.size() >= 3 && data.address.size() <= 300 &&
+                 data.cityId is string && data.cityId.size() <= 128 &&
+                 data.cityName is string && data.cityName.size() <= 100 &&
+                 data.area is string && data.area.size() >= 1 && data.area.size() <= 100 &&
+                 data.latitude is number && data.latitude >= -90 && data.latitude <= 90 &&
+                 data.longitude is number && data.longitude >= -180 && data.longitude <= 180 &&
+                 isOptString(data, 'notes', 300) &&
+                 data.defaultAddress is bool &&
+                 isValidTimestamp(data.createdAt) &&
+                 isValidTimestamp(data.updatedAt);
+        }
+
+        allow get: if isSignedIn() && isValidId(addressId) && (request.auth.uid == userId || isAdmin());
+        allow list: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+        allow create: if isSignedIn() && isValidId(addressId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'label', 'address', 'cityId', 'cityName', 'area', 'latitude', 'longitude', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'address', 'cityId', 'cityName', 'area', 'latitude', 'longitude', 'notes', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+                         isValidAddress(incoming());
+        allow update: if isSignedIn() && isValidId(addressId) && isValidAddress(incoming()) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'address', 'cityId', 'cityName', 'area', 'latitude', 'longitude', 'notes', 'defaultAddress', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(addressId) && (request.auth.uid == userId || isAdmin());
+      }
+    }
+
+    match /cities/{cityId} {
+      function isValidCity(data) {
+        return data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+               data.province is string && data.province.size() >= 2 && data.province.size() <= 100 &&
+               data.active is bool &&
+               data.supported is bool &&
+               data.latitude is number &&
+               data.longitude is number &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(cityId);
+      allow list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(cityId) && isValidCity(incoming()) && (
+        isAdmin() ||
+        (incoming().active == true && incoming().supported == true)
+      );
+      allow update: if isAdmin() && isValidId(cityId) && isValidCity(incoming());
+      allow delete: if isAdmin() && isValidId(cityId);
+    }
+
+    match /medicines/{medicineId} {
+      function isValidMedicine(data) {
+        return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+               data.genericName is string && data.genericName.size() <= 120 &&
+               data.brand is string && data.brand.size() <= 120 &&
+               data.strength is string && data.strength.size() <= 60 &&
+               data.dosageForm is string && data.dosageForm.size() <= 60 &&
+               data.category is string && data.category.size() <= 80 &&
+               data.commonUnits is list && data.commonUnits.size() <= 10 &&
+               (data.commonUnits.size() == 0 || data.commonUnits[0] is string) &&
+               data.active is bool &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(medicineId);
+      allow list: if isSignedIn() && (isAdmin() || existing().active == true);
+      allow create, update: if isAdmin() && isValidId(medicineId) && isValidMedicine(incoming());
+      allow delete: if isAdmin() && isValidId(medicineId);
+    }
+
+    match /platformSettings/{settingId} {
+      function isValidPlatformSettings(data) {
+        return data.appName is string && data.appName.size() >= 2 && data.appName.size() <= 60 &&
+               data.supportEmail is string && data.supportEmail.size() <= 150 &&
+               data.supportPhone is string && data.supportPhone.size() <= 40 &&
+               data.defaultQuoteExpiryMinutes is int && data.defaultQuoteExpiryMinutes >= 5 && data.defaultQuoteExpiryMinutes <= 240 &&
+               data.defaultTrialDays is int && data.defaultTrialDays >= 0 && data.defaultTrialDays <= 365 &&
+               data.monthlySubscriptionPricePkr is int && data.monthlySubscriptionPricePkr >= 0 && data.monthlySubscriptionPricePkr <= 100000 &&
+               data.commissionPercent is number && data.commissionPercent >= 0 && data.commissionPercent <= 50 &&
+               data.maxPrescriptionSizeMb is int && data.maxPrescriptionSizeMb >= 1 && data.maxPrescriptionSizeMb <= 25 &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(settingId);
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) && isValidPlatformSettings(incoming());
+      allow delete: if false;
+    }
+
+    match /pharmacies/{pharmacyId} {
+      function isValidPharmacy(data) {
+        return data.ownerUid is string && data.ownerUid.size() <= 128 &&
+               data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 140 &&
+               data.storeAddress is string && data.storeAddress.size() >= 3 && data.storeAddress.size() <= 300 &&
+               data.cityId is string && data.cityId.size() <= 128 &&
+               data.cityName is string && data.cityName.size() <= 100 &&
+               data.area is string && data.area.size() <= 100 &&
+               data.latitude is number && data.longitude is number &&
+               data.phone is string && data.phone.size() <= 30 &&
+               data.email is string && data.email.size() <= 150 &&
+               data.licenseNumber is string && data.licenseNumber.size() >= 2 && data.licenseNumber.size() <= 80 &&
+               data.licenseExpiryMillis is int &&
+               data.kycStatus in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED', 'SUSPENDED'] &&
+               isOptString(data, 'kycNotes', 500) &&
+               (!('correctionFields' in data) || (data.correctionFields is list && data.correctionFields.size() <= 15)) &&
+               data.subscriptionStatus in ['TRIAL', 'ACTIVE', 'PAST_DUE', 'EXPIRED', 'CANCELLED', 'SUSPENDED'] &&
+               data.subscriptionPlan in ['BASIC', 'PRO', 'PREMIUM'] &&
+               data.subscriptionPricePkr is int && data.subscriptionPricePkr >= 0 &&
+               data.subscriptionExpiresAtMillis is int &&
+               data.sellingEnabled is bool &&
+               data.verified is bool &&
+               data.hidden is bool &&
+               data.deliveryAvailable is bool &&
+               data.deliveryRadiusKm is number && data.deliveryRadiusKm >= 0 && data.deliveryRadiusKm <= 100 &&
+               data.deliveryFeePkr is int && data.deliveryFeePkr >= 0 && data.deliveryFeePkr <= 10000 &&
+               data.minimumOrderPkr is int && data.minimumOrderPkr >= 0 && data.minimumOrderPkr <= 100000 &&
+               data.operatingHours is string && data.operatingHours.size() <= 120 &&
+               data.ratingAvg is number && data.ratingAvg >= 0 && data.ratingAvg <= 5 &&
+               data.ratingCount is int && data.ratingCount >= 0 &&
+               data.completedOrderCount is int && data.completedOrderCount >= 0 &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(pharmacyId) && (
+        isAdmin() ||
+        existing().ownerUid == request.auth.uid ||
+        (existing().verified == true && existing().hidden == false)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().ownerUid == request.auth.uid ||
+        (existing().verified == true && existing().sellingEnabled == true && existing().hidden == false)
+      );
+      allow create: if isSignedIn() && isValidId(pharmacyId) && isValidPharmacy(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().ownerUid == request.auth.uid &&
+          incoming().kycStatus in ['DRAFT', 'SUBMITTED'] &&
+          incoming().verified == false &&
+          incoming().sellingEnabled == false &&
+          incoming().subscriptionStatus == 'TRIAL' &&
+          incoming().ratingAvg == 0 &&
+          incoming().ratingCount == 0 &&
+          incoming().completedOrderCount == 0
+        )
+      );
+      allow update: if isSignedIn() && isValidId(pharmacyId) && isValidPharmacy(incoming()) && (
+        isAdmin() ||
+        (
+          existing().ownerUid == request.auth.uid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().verified == existing().verified &&
+          incoming().sellingEnabled == existing().sellingEnabled &&
+          incoming().hidden == existing().hidden &&
+          incoming().subscriptionStatus == existing().subscriptionStatus &&
+          incoming().subscriptionPlan == existing().subscriptionPlan &&
+          incoming().subscriptionPricePkr == existing().subscriptionPricePkr &&
+          incoming().subscriptionExpiresAtMillis == existing().subscriptionExpiresAtMillis &&
+          incoming().ratingAvg == existing().ratingAvg &&
+          incoming().ratingCount == existing().ratingCount &&
+          incoming().completedOrderCount == existing().completedOrderCount &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['storeName', 'storeAddress', 'cityId', 'cityName', 'area', 'latitude', 'longitude', 'phone', 'email', 'deliveryAvailable', 'deliveryRadiusKm', 'deliveryFeePkr', 'minimumOrderPkr', 'operatingHours', 'updatedAt']) ||
+            (incoming().kycStatus in ['DRAFT', 'SUBMITTED'] && incoming().diff(existing()).affectedKeys().hasOnly(['storeName', 'storeAddress', 'cityId', 'cityName', 'area', 'latitude', 'longitude', 'phone', 'email', 'licenseNumber', 'licenseExpiryMillis', 'kycStatus', 'updatedAt']))
+          )
+        )
+      );
+      allow delete: if isAdmin() && isValidId(pharmacyId);
+    }
+
+    match /pharmacyKyc/{pharmacyId} {
+      function isValidPharmacyKyc(data) {
+        return data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.ownerUid is string && data.ownerUid.size() <= 128 &&
+               data.province is string && data.province.size() >= 2 && data.province.size() <= 80 &&
+               data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 100 &&
+               data.ownerCnic is string && data.ownerCnic.size() >= 5 && data.ownerCnic.size() <= 25 &&
+               data.ownerPhone is string && data.ownerPhone.size() <= 30 &&
+               data.ownerEmail is string && data.ownerEmail.size() <= 150 &&
+               data.ownerAddress is string && data.ownerAddress.size() <= 300 &&
+               data.licenseNumber is string && data.licenseNumber.size() >= 2 && data.licenseNumber.size() <= 80 &&
+               data.licenseType is string && data.licenseType.size() <= 80 &&
+               data.licenseAuthority is string && data.licenseAuthority.size() <= 120 &&
+               data.licenseIssueDate is string && data.licenseIssueDate.size() <= 30 &&
+               data.licenseExpiryDate is string && data.licenseExpiryDate.size() <= 30 &&
+               data.qualifiedPersonName is string && data.qualifiedPersonName.size() >= 2 && data.qualifiedPersonName.size() <= 100 &&
+               data.qualifiedPersonReg is string && data.qualifiedPersonReg.size() >= 2 && data.qualifiedPersonReg.size() <= 80 &&
+               data.kycStatus in ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'NEEDS_CORRECTION', 'APPROVED', 'REJECTED', 'SUSPENDED'] &&
+               isOptString(data, 'reviewerNotes', 500) &&
+               (!('correctionItems' in data) || (data.correctionItems is list && data.correctionItems.size() <= 15)) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(pharmacyId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(pharmacyId) && isValidPharmacyKyc(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().ownerUid == request.auth.uid &&
+          incoming().kycStatus in ['DRAFT', 'SUBMITTED'] &&
+          existsAfter(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId))
+        )
+      );
+      allow update: if isSignedIn() && isValidId(pharmacyId) && isValidPharmacyKyc(incoming()) && (
+        isAdmin() ||
+        (
+          existing().ownerUid == request.auth.uid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().pharmacyId == existing().pharmacyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().kycStatus in ['DRAFT', 'SUBMITTED'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['province', 'ownerName', 'ownerCnic', 'ownerPhone', 'ownerEmail', 'ownerAddress', 'licenseNumber', 'licenseType', 'licenseAuthority', 'licenseIssueDate', 'licenseExpiryDate', 'qualifiedPersonName', 'qualifiedPersonReg', 'kycStatus', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(pharmacyId);
+    }
+
+    match /pharmacyDocuments/{docId} {
+      function isValidPharmacyDocument(data) {
+        return data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.ownerUid is string && data.ownerUid.size() <= 128 &&
+               data.docType is string && data.docType.size() >= 2 && data.docType.size() <= 80 &&
+               data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180 &&
+               data.mimeType in ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'] &&
+               data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 10485760 &&
+               data.storagePath is string && data.storagePath.size() <= 300 &&
+               isOptString(data, 'previewBase64', 200000) &&
+               data.status in ['PENDING', 'VERIFIED', 'NEEDS_CORRECTION', 'REJECTED'] &&
+               isOptString(data, 'adminComment', 400) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(docId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(docId) && isValidPharmacyDocument(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().ownerUid == request.auth.uid &&
+          incoming().status == 'PENDING' &&
+          existsAfter(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId))
+        )
+      );
+      allow update: if isSignedIn() && isValidId(docId) && isValidPharmacyDocument(incoming()) && (
+        isAdmin() ||
+        (
+          existing().ownerUid == request.auth.uid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().pharmacyId == existing().pharmacyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status == 'PENDING' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'mimeType', 'sizeBytes', 'storagePath', 'previewBase64', 'status', 'updatedAt'])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(docId) && (isAdmin() || existing().ownerUid == request.auth.uid);
+    }
+
+    match /riders/{riderId} {
+      function isValidRider(data) {
+        return data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               isOptString(data, 'riderUid', 128) &&
+               data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+               data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30 &&
+               data.email is string && data.email.size() <= 150 &&
+               data.vehicleType is string && data.vehicleType.size() <= 50 &&
+               data.vehicleNumber is string && data.vehicleNumber.size() <= 40 &&
+               data.active is bool &&
+               data.online is bool &&
+               data.currentLat is number &&
+               data.currentLng is number &&
+               data.lastLocationUpdatedMillis is int &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(riderId) && (
+        isAdmin() ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid ||
+        ('email' in request.auth.token && request.auth.token.email_verified == true && existing().email == request.auth.token.email)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid ||
+        ('email' in request.auth.token && request.auth.token.email_verified == true && existing().email == request.auth.token.email)
+      );
+      allow create: if isSignedIn() && isValidId(riderId) && isValidRider(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().pharmacyOwnerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId)).data.ownerUid == request.auth.uid
+        )
+      );
+      allow update: if isSignedIn() && isValidId(riderId) && isValidRider(incoming()) && (
+        isAdmin() ||
+        (
+          existing().pharmacyOwnerUid == request.auth.uid &&
+          incoming().pharmacyOwnerUid == existing().pharmacyOwnerUid &&
+          incoming().pharmacyId == existing().pharmacyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'email', 'vehicleType', 'vehicleNumber', 'active', 'riderUid', 'updatedAt'])
+        ) ||
+        (
+          (
+            existing().riderUid == request.auth.uid ||
+            ('email' in request.auth.token && request.auth.token.email_verified == true && existing().email == request.auth.token.email)
+          ) &&
+          incoming().pharmacyOwnerUid == existing().pharmacyOwnerUid &&
+          incoming().pharmacyId == existing().pharmacyId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().active == existing().active &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['riderUid', 'online', 'currentLat', 'currentLng', 'lastLocationUpdatedMillis', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(riderId);
+    }
+
+    match /medicineRequests/{requestId} {
+      function isValidMedicineRequest(data) {
+        return data.requestCode is string && data.requestCode.size() >= 3 && data.requestCode.size() <= 40 &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.customerArea is string && data.customerArea.size() >= 1 && data.customerArea.size() <= 120 &&
+               data.cityId is string && data.cityId.size() <= 128 &&
+               data.cityName is string && data.cityName.size() <= 100 &&
+               data.fulfillmentType in ['DELIVERY', 'PICKUP'] &&
+               data.deliveryLat is number && data.deliveryLng is number &&
+               isOptString(data, 'preferredTime', 80) &&
+               isOptString(data, 'notes', 500) &&
+               data.hasPrescription is bool &&
+               isOptString(data, 'prescriptionFileName', 180) &&
+               isOptString(data, 'prescriptionMimeType', 80) &&
+               data.items is list && data.items.size() <= 20 &&
+               data.eligiblePharmacyUids is list && data.eligiblePharmacyUids.size() <= 50 &&
+               (data.eligiblePharmacyUids.size() == 0 || data.eligiblePharmacyUids[0] is string) &&
+               data.eligiblePharmacyIds is list && data.eligiblePharmacyIds.size() <= 50 &&
+               data.quoteCount is int && data.quoteCount >= 0 &&
+               isOptString(data, 'selectedQuoteId', 128) &&
+               data.status in ['DRAFT', 'SUBMITTED', 'MATCHING', 'OPEN_FOR_QUOTES', 'QUOTE_SELECTED', 'ORDER_CREATED', 'COMPLETED', 'CANCELLED', 'EXPIRED'] &&
+               data.expiresAtMillis is int &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(requestId) && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        (request.auth.uid in existing().eligiblePharmacyUids)
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        (request.auth.uid in existing().eligiblePharmacyUids)
+      );
+      allow create: if isSignedIn() && isValidId(requestId) && isValidMedicineRequest(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().customerUid == request.auth.uid &&
+          incoming().quoteCount == 0 &&
+          incoming().status in ['SUBMITTED', 'MATCHING', 'OPEN_FOR_QUOTES']
+        )
+      );
+      allow update: if isSignedIn() && isValidId(requestId) && isValidMedicineRequest(incoming()) && (
+        isAdmin() ||
+        (
+          existing().customerUid == request.auth.uid &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          !(existing().status in ['COMPLETED', 'CANCELLED', 'EXPIRED']) &&
+          (
+            (incoming().status == 'CANCELLED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+            (incoming().status in ['QUOTE_SELECTED', 'ORDER_CREATED'] && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'selectedQuoteId', 'updatedAt'])) ||
+            (incoming().status == 'COMPLETED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']))
+          )
+        ) ||
+        (
+          (request.auth.uid in existing().eligiblePharmacyUids) &&
+          existing().status in ['SUBMITTED', 'MATCHING', 'OPEN_FOR_QUOTES'] &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status == 'OPEN_FOR_QUOTES' &&
+          incoming().quoteCount == existing().quoteCount + 1 &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['quoteCount', 'status', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(requestId);
+
+      match /prescriptions/{prescriptionId} {
+        function isValidRequestPrescription(data) {
+          return data.requestId is string && data.requestId.size() <= 128 &&
+                 data.customerUid is string && data.customerUid.size() <= 128 &&
+                 data.eligiblePharmacyUids is list && data.eligiblePharmacyUids.size() <= 50 &&
+                 data.fileName is string && data.fileName.size() <= 180 &&
+                 data.mimeType in ['image/jpeg', 'image/jpg', 'image/png', 'application/pdf'] &&
+                 data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 10485760 &&
+                 data.storagePath is string && data.storagePath.size() <= 300 &&
+                 isOptString(data, 'previewBase64', 250000) &&
+                 isValidTimestamp(data.createdAt);
+        }
+
+        allow get, list: if isSignedIn() && (
+          isAdmin() ||
+          existing().customerUid == request.auth.uid ||
+          (request.auth.uid in existing().eligiblePharmacyUids)
+        );
+        allow create: if isSignedIn() && isValidId(prescriptionId) && isValidRequestPrescription(incoming()) && (
+          isAdmin() ||
+          (
+            incoming().customerUid == request.auth.uid &&
+            existsAfter(/databases/$(database)/documents/medicineRequests/$(requestId))
+          )
+        );
+        allow update, delete: if isAdmin();
+      }
+    }
+
+    match /quotes/{quoteId} {
+      function isValidQuote(data) {
+        return data.requestId is string && data.requestId.size() <= 128 &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               data.pharmacyName is string && data.pharmacyName.size() >= 2 && data.pharmacyName.size() <= 140 &&
+               data.pharmacyVerified is bool &&
+               data.pharmacyRating is number && data.pharmacyRating >= 0 && data.pharmacyRating <= 5 &&
+               data.pharmacyCompletedOrders is int && data.pharmacyCompletedOrders >= 0 &&
+               data.pharmacyDistanceKm is number && data.pharmacyDistanceKm >= 0 &&
+               data.cityId is string && data.cityId.size() <= 128 &&
+               data.fulfillmentType in ['DELIVERY', 'PICKUP'] &&
+               data.items is list && data.items.size() <= 20 &&
+               data.medicineSubtotalPkr is int && data.medicineSubtotalPkr >= 0 &&
+               data.deliveryFeePkr is int && data.deliveryFeePkr >= 0 &&
+               data.platformFeePkr is int && data.platformFeePkr >= 0 &&
+               data.grandTotalPkr is int && data.grandTotalPkr >= 0 &&
+               data.grandTotalPkr == (data.medicineSubtotalPkr + data.deliveryFeePkr + data.platformFeePkr) &&
+               data.etaMinutes is int && data.etaMinutes >= 5 && data.etaMinutes <= 1440 &&
+               data.availabilitySummary is string && data.availabilitySummary.size() <= 120 &&
+               isOptString(data, 'notes', 500) &&
+               data.status in ['DRAFT', 'SUBMITTED', 'ACTIVE', 'ACCEPTED', 'NOT_SELECTED', 'REJECTED', 'EXPIRED', 'WITHDRAWN'] &&
+               data.expiresAtMillis is int &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(quoteId) && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(quoteId) && isValidQuote(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().pharmacyOwnerUid == request.auth.uid &&
+          incoming().status == 'ACTIVE' &&
+          get(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId)).data.ownerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId)).data.kycStatus == 'APPROVED' &&
+          get(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId)).data.sellingEnabled == true &&
+          get(/databases/$(database)/documents/pharmacies/$(incoming().pharmacyId)).data.subscriptionStatus in ['TRIAL', 'ACTIVE'] &&
+          (request.auth.uid in get(/databases/$(database)/documents/medicineRequests/$(incoming().requestId)).data.eligiblePharmacyUids)
+        )
+      );
+      allow update: if isSignedIn() && isValidId(quoteId) && isValidQuote(incoming()) && (
+        isAdmin() ||
+        (
+          existing().pharmacyOwnerUid == request.auth.uid &&
+          existing().status in ['DRAFT', 'SUBMITTED', 'ACTIVE'] &&
+          incoming().pharmacyOwnerUid == existing().pharmacyOwnerUid &&
+          incoming().requestId == existing().requestId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().status == 'WITHDRAWN' &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        ) ||
+        (
+          existing().customerUid == request.auth.uid &&
+          existing().status == 'ACTIVE' &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().requestId == existing().requestId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().grandTotalPkr == existing().grandTotalPkr &&
+          incoming().status in ['ACCEPTED', 'NOT_SELECTED', 'REJECTED', 'EXPIRED'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(quoteId);
+    }
+
+    match /orders/{orderId} {
+      function isValidOrder(data) {
+        return data.orderNumber is string && data.orderNumber.size() >= 3 && data.orderNumber.size() <= 40 &&
+               data.requestId is string && data.requestId.size() <= 128 &&
+               data.quoteId is string && data.quoteId.size() <= 128 &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120 &&
+               data.customerPhone is string && data.customerPhone.size() <= 30 &&
+               data.deliveryAddress is string && data.deliveryAddress.size() <= 300 &&
+               data.deliveryArea is string && data.deliveryArea.size() <= 120 &&
+               data.deliveryLat is number && data.deliveryLng is number &&
+               data.cityId is string && data.cityId.size() <= 128 &&
+               data.cityName is string && data.cityName.size() <= 100 &&
+               data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               data.pharmacyName is string && data.pharmacyName.size() <= 140 &&
+               data.pharmacyAddress is string && data.pharmacyAddress.size() <= 300 &&
+               data.pharmacyPhone is string && data.pharmacyPhone.size() <= 30 &&
+               data.pharmacyLat is number && data.pharmacyLng is number &&
+               data.pharmacyHours is string && data.pharmacyHours.size() <= 120 &&
+               data.fulfillmentType in ['DELIVERY', 'PICKUP'] &&
+               data.paymentMethod in ['CASH_ON_DELIVERY', 'PAY_AT_PICKUP'] &&
+               data.paymentStatus in ['PENDING', 'PAID', 'REFUNDED'] &&
+               data.status in ['PENDING_PHARMACY_CONFIRMATION', 'CONFIRMED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'PICKED_UP', 'CANCELLED', 'REJECTED', 'EXPIRED'] &&
+               data.items is list && data.items.size() <= 20 &&
+               data.medicineSubtotalPkr is int && data.medicineSubtotalPkr >= 0 &&
+               data.deliveryFeePkr is int && data.deliveryFeePkr >= 0 &&
+               data.platformFeePkr is int && data.platformFeePkr >= 0 &&
+               data.grandTotalPkr is int && data.grandTotalPkr >= 0 &&
+               data.grandTotalPkr == (data.medicineSubtotalPkr + data.deliveryFeePkr + data.platformFeePkr) &&
+               isOptString(data, 'riderId', 128) &&
+               isOptString(data, 'riderUid', 128) &&
+               isOptString(data, 'riderName', 100) &&
+               isOptString(data, 'riderPhone', 30) &&
+               isOptString(data, 'riderVehicle', 60) &&
+               isOptString(data, 'pickupInstructions', 300) &&
+               isOptString(data, 'proofOfDeliveryNote', 300) &&
+               data.reviewed is bool &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().customerUid == request.auth.uid &&
+          incoming().status == 'PENDING_PHARMACY_CONFIRMATION' &&
+          incoming().reviewed == false &&
+          get(/databases/$(database)/documents/quotes/$(incoming().quoteId)).data.customerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/quotes/$(incoming().quoteId)).data.grandTotalPkr == incoming().grandTotalPkr
+        )
+      );
+      allow update: if isSignedIn() && isValidId(orderId) && isValidOrder(incoming()) && (
+        isAdmin() ||
+        (
+          existing().customerUid == request.auth.uid &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().grandTotalPkr == existing().grandTotalPkr &&
+          (
+            (existing().status == 'PENDING_PHARMACY_CONFIRMATION' && incoming().status == 'CANCELLED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+            (existing().status in ['DELIVERED', 'PICKED_UP'] && incoming().reviewed == true && incoming().status == existing().status && incoming().diff(existing()).affectedKeys().hasOnly(['reviewed', 'updatedAt']))
+          )
+        ) ||
+        (
+          existing().pharmacyOwnerUid == request.auth.uid &&
+          !(existing().status in ['DELIVERED', 'PICKED_UP', 'CANCELLED', 'REJECTED', 'EXPIRED']) &&
+          incoming().pharmacyOwnerUid == existing().pharmacyOwnerUid &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().grandTotalPkr == existing().grandTotalPkr &&
+          incoming().status in ['CONFIRMED', 'REJECTED', 'PREPARING', 'READY_FOR_PICKUP', 'OUT_FOR_DELIVERY', 'DELIVERED', 'PICKED_UP'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'pickupInstructions', 'riderId', 'riderUid', 'riderName', 'riderPhone', 'riderVehicle', 'updatedAt'])
+        ) ||
+        (
+          existing().riderUid == request.auth.uid &&
+          !(existing().status in ['DELIVERED', 'PICKED_UP', 'CANCELLED', 'REJECTED', 'EXPIRED']) &&
+          incoming().riderUid == existing().riderUid &&
+          incoming().customerUid == existing().customerUid &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().grandTotalPkr == existing().grandTotalPkr &&
+          incoming().status in ['OUT_FOR_DELIVERY', 'DELIVERED'] &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'paymentStatus', 'proofOfDeliveryNote', 'updatedAt'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /deliveryTracking/{orderId} {
+      function isValidDeliveryTracking(data) {
+        return data.orderId is string && data.orderId.size() <= 128 &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               data.riderUid is string && data.riderUid.size() <= 128 &&
+               data.riderLat is number && data.riderLat >= -90 && data.riderLat <= 90 &&
+               data.riderLng is number && data.riderLng >= -180 && data.riderLng <= 180 &&
+               data.heading is number &&
+               data.etaMinutes is int && data.etaMinutes >= 0 && data.etaMinutes <= 1440 &&
+               data.trackingActive is bool &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(orderId) && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid ||
+        existing().riderUid == request.auth.uid
+      );
+      allow create, update: if isSignedIn() && isValidId(orderId) && isValidDeliveryTracking(incoming()) && (
+        isAdmin() ||
+        incoming().riderUid == request.auth.uid ||
+        incoming().pharmacyOwnerUid == request.auth.uid
+      );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /notifications/{notificationId} {
+      function isValidNotification(data) {
+        return data.userId is string && data.userId.size() <= 128 &&
+               data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+               data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+               data.type is string && data.type.size() >= 2 && data.type.size() <= 60 &&
+               data.entityId is string && data.entityId.size() <= 128 &&
+               data.read is bool &&
+               isValidTimestamp(data.createdAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming());
+      allow update: if isSignedIn() && isValidId(notificationId) && isValidNotification(incoming()) && (
+        isAdmin() ||
+        (
+          existing().userId == request.auth.uid &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        )
+      );
+      allow delete: if isSignedIn() && isValidId(notificationId) && (isAdmin() || existing().userId == request.auth.uid);
+    }
+
+    match /reviews/{reviewId} {
+      function isValidReview(data) {
+        return data.orderId is string && data.orderId.size() <= 128 &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.customerName is string && data.customerName.size() <= 100 &&
+               data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.pharmacyRating is int && data.pharmacyRating >= 1 && data.pharmacyRating <= 5 &&
+               data.deliveryRating is int && data.deliveryRating >= 1 && data.deliveryRating <= 5 &&
+               isOptString(data, 'comment', 500) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get, list: if isSignedIn();
+      allow create: if isSignedIn() && isValidId(reviewId) && isValidReview(incoming()) && (
+        isAdmin() ||
+        (
+          reviewId == incoming().orderId &&
+          incoming().customerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.customerUid == request.auth.uid &&
+          get(/databases/$(database)/documents/orders/$(incoming().orderId)).data.status in ['DELIVERED', 'PICKED_UP']
+        )
+      );
+      allow update, delete: if isAdmin() && isValidId(reviewId);
+    }
+
+    match /disputes/{disputeId} {
+      function isValidDispute(data) {
+        return data.orderId is string && data.orderId.size() <= 128 &&
+               data.reporterUid is string && data.reporterUid.size() <= 128 &&
+               data.reporterRole in ['CUSTOMER', 'PHARMACY'] &&
+               data.customerUid is string && data.customerUid.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               data.type is string && data.type.size() >= 2 && data.type.size() <= 80 &&
+               data.description is string && data.description.size() >= 5 && data.description.size() <= 1000 &&
+               data.status in ['OPEN', 'UNDER_REVIEW', 'RESOLVED', 'CLOSED'] &&
+               isOptString(data, 'adminNotes', 1000) &&
+               isOptString(data, 'resolution', 1000) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(disputeId) && (
+        isAdmin() ||
+        existing().reporterUid == request.auth.uid ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid
+      );
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        existing().reporterUid == request.auth.uid ||
+        existing().customerUid == request.auth.uid ||
+        existing().pharmacyOwnerUid == request.auth.uid
+      );
+      allow create: if isSignedIn() && isValidId(disputeId) && isValidDispute(incoming()) && (
+        isAdmin() ||
+        (incoming().reporterUid == request.auth.uid && incoming().status == 'OPEN')
+      );
+      allow update: if isAdmin() && isValidId(disputeId) && isValidDispute(incoming());
+      allow delete: if isAdmin() && isValidId(disputeId);
+    }
+
+    match /subscriptions/{subscriptionId} {
+      function isValidSubscription(data) {
+        return data.pharmacyId is string && data.pharmacyId.size() <= 128 &&
+               data.pharmacyOwnerUid is string && data.pharmacyOwnerUid.size() <= 128 &&
+               data.planId in ['BASIC', 'PRO', 'PREMIUM'] &&
+               data.planName is string && data.planName.size() <= 60 &&
+               data.amountPkr is int && data.amountPkr >= 0 &&
+               data.status in ['TRIAL', 'ACTIVE', 'PAST_DUE', 'EXPIRED', 'CANCELLED', 'SUSPENDED'] &&
+               data.periodStartMillis is int &&
+               data.periodEndMillis is int &&
+               data.paymentMethod is string && data.paymentMethod.size() <= 60 &&
+               isOptString(data, 'notes', 400) &&
+               isValidTimestamp(data.createdAt) &&
+               isValidTimestamp(data.updatedAt);
+      }
+
+      allow get: if isSignedIn() && isValidId(subscriptionId) && (isAdmin() || existing().pharmacyOwnerUid == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || existing().pharmacyOwnerUid == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(subscriptionId) && isValidSubscription(incoming()) && (
+        isAdmin() ||
+        (incoming().pharmacyOwnerUid == request.auth.uid && incoming().status == 'TRIAL')
+      );
+      allow update: if isAdmin() && isValidId(subscriptionId) && isValidSubscription(incoming());
+      allow delete: if isAdmin() && isValidId(subscriptionId);
+    }
+
+    match /adminAuditLogs/{logId} {
+      function isValidAuditLog(data) {
+        return data.adminUid is string && data.adminUid.size() <= 128 &&
+               data.adminEmail is string && data.adminEmail.size() <= 150 &&
+               data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+               data.targetType is string && data.targetType.size() >= 2 && data.targetType.size() <= 60 &&
+               data.targetId is string && data.targetId.size() <= 128 &&
+               data.reason is string && data.reason.size() <= 500 &&
+               isValidTimestamp(data.createdAt);
+      }
+
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidAuditLog(incoming()) && incoming().adminUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+  }
+}
